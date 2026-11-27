@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Data
+data/
+*.pkl
+
+# OS / editor clutter
+.DS_Store
+.vscode/
+.idea/
+
