@@ -1,0 +1,17 @@
+[project]
+name = "cost_aware_llm_router"
+version = "0.1.0"
+description = "A cost-aware LLM router for efficient model selection."
+
+dependencies = [
+    "pandas",
+    "numpy",
+    "huggingface_hub",
+]
+
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

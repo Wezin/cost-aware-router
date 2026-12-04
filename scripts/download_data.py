@@ -5,11 +5,12 @@ from pathlib import Path
 data_directory = Path(__file__).resolve().parent.parent / "data"
 
 def download_routerbench(filename="routerbench_0shot.pkl", directory=data_directory):
-    #Downloads dataset file from huggingface used for training
+    # Downloads dataset file from huggingface used for training
     # filename if the data rile to download, directory is where the download goes.
     # Params default to the specifc file to download and path that file should land
     # Return path of the downloaded file 
 
+    #convert to path object
     download_directory = Path(directory).resolve()
 
     file_path = download_directory / filename
