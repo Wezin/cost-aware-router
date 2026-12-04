@@ -16,7 +16,7 @@ def download_routerbench(filename="routerbench_0shot.pkl", directory=data_direct
 
     #If file is already downloaded
     if file_path.is_file():
-        print("Data already downloaded")
+        print(f"Data already downloaded to: {file_path}")
         return Path(file_path)
     
     #Download
