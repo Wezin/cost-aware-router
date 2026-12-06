@@ -1,13 +1,17 @@
 from pathlib import Path
 import pandas as pd
+import ast
 
 
 
 #get the model names
 def get_model_names(dataframe):
-    # model names
-    # dataframe A dataframe to look through
-    # return a list of the model names
+    """ 
+    Get the model names
+    dataframe: A dataframe to look through
+    return a list of the model names
+    
+    """
 
     model_names = []
 
@@ -36,9 +40,9 @@ def load_routerbench(path=data_directory, filename="routerbench_0shot.pkl"):
     file_loc = data_path / filename
 
 
-    #If file it no in proper place
+    #If file is not in proper place
     if not file_loc.is_file():
-        raise FileNotFoundError(f"RouterBench file not found in: {file_loc} \n Run download scipt (python scripts/download_data.py)")
+        raise FileNotFoundError(f"RouterBench file not found in: {file_loc} \n Run download script (python scripts/download_data.py)")
 
     #Read file
     data = pd.read_pickle(file_loc)
@@ -54,6 +58,26 @@ def load_routerbench(path=data_directory, filename="routerbench_0shot.pkl"):
 
     return data
 
+def get_prompt_text(raw):
+    """
+    Takes data prompt and turn into a proper string
+    Raw: prompt 
+    Return: String version of raw
+    """
 
+    raw_to_list = ast.literal_eval(raw)
+
+    #Each element in string is spaced by \n(new line). Seperates the instruction and question
+    list_to_string = "\n".join(raw_to_list)
+
+    return list_to_string
+
+
+
+     
+
+
+     
+     
         
 
