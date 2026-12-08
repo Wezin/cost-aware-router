@@ -1,6 +1,11 @@
 from pathlib import Path
 import pandas as pd
 import ast
+import numpy as np
+
+#Constants
+DATA_DIRECTORY = Path(__file__).resolve().parent.parent.parent / "data" #Point to proper directory
+EMBEDDINGS_PATH = DATA_DIRECTORY / "embeddings.npz"
 
 
 
@@ -23,10 +28,7 @@ def get_model_names(dataframe):
         
 
 
-#Point to proper directory
-data_directory = Path(__file__).resolve().parent.parent.parent / "data"
-
-def load_routerbench(path=data_directory, filename="routerbench_0shot.pkl"):
+def load_routerbench(path=DATA_DIRECTORY, filename="routerbench_0shot.pkl"):
     """
     Loads routerbench data file and convert python object numbers to real numbers
     path takes .pkl folder location
@@ -146,6 +148,38 @@ def get_embedding_text(dataframe):
     joined_prompts.loc[new_list] = parsed_prompts[new_list].map(lambda p: p[1])
 
     return joined_prompts
+
+
+def load_embedding(dataset, path=EMBEDDINGS_PATH):
+    """
+    Load embeddings and make sure they line up with the DataFrame by order
+    param:
+        dataset: the dataset
+    raises:
+        FileNotFound: if embedding file not in proper location. Suggest compute rerun
+        ValueError: If the sample_id is not in the same order as the dataset's id order, raise value error and suggest compute rerun with force True or make sure dataset is ran unmodified
+    return:
+        numpy array of embedded prompts
+    """
+
+    #Check if file is in location
+    if not path.is_file():
+        raise FileNotFoundError(f"File not in location: {path} | run python scripts/compute_embedding.py")
+
+    #Load file
+    with np.load(path) as data:
+        embeddings = data["embeddings"]
+        saved_ids = data["sample_id"]
+
+    #Make sure embedding data aligns 
+    if not (np.array_equal(saved_ids, dataset["sample_id"].to_numpy(dtype=str))):
+        raise ValueError("embedding does not match the dataset row orde(sample_id mismatch). Pass the dataset unchange or rerun compute_embedding.py but with force=True")
+
+    return embeddings
+
+
+
+    
 
 
 
