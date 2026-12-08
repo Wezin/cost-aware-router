@@ -58,6 +58,17 @@ def load_routerbench(path=data_directory, filename="routerbench_0shot.pkl"):
 
     return data
 
+
+#Parse through prompt column
+def parse_prompt(raw):
+    """
+    Takes raw prompt string  and converts to it into a a list of the prompt's parts
+    param:
+    raw = dataset
+    return: a list of prompts
+    """
+    return ast.literal_eval(raw)
+
 def get_prompt_text(raw):
     """
     Takes data prompt and turn into a proper string
@@ -65,12 +76,90 @@ def get_prompt_text(raw):
     Return: String version of raw
     """
 
-    raw_to_list = ast.literal_eval(raw)
+    raw_to_list = parse_prompt(raw)
 
     #Each element in string is spaced by \n(new line). Seperates the instruction and question
     list_to_string = "\n".join(raw_to_list)
 
     return list_to_string
+
+
+     
+
+def get_shared_instruction_benchmarks(dataframe, parsed):
+    """
+    From a dataset and parsed list of 2 part prompts, step by step retruns a set presenting the benchmarks with multie part prompts with the same instruction part
+    param:
+        dataframe: The routerbench dataset
+        parsed: series of all prompts
+    return:
+        A set of all eval_names with 2 part prompts with identical first parts
+    
+    """
+
+    #Get all prompt lengths (List of prompt list lengths)
+    number_of_parts = parsed.map(len)
+
+    #Get all first parts of the prompts (instructions)
+    first_part = parsed.map(lambda p: p[0])
+
+    #group prompts by eval_nam given how many unique prompt beginnings they have 
+    num_unique_instructions_list = first_part.groupby(dataframe["eval_name"]).nunique()
+
+    # eval_name true or false if they have 2 parts
+    two_part_eval = (number_of_parts == 2).groupby(dataframe["eval_name"]).all()
+
+    #combine
+    combine_groups = two_part_eval & (num_unique_instructions_list == 1)
+
+    shared = combine_groups[combine_groups]
+
+    #Only indexes (Names of eval_name)
+    shared = set(shared.index)
+
+    return shared
+
+
+def get_embedding_text(dataframe):
+    """
+    Return text to be embedded for each question as a series with the same index. For benchmark, where the prompt has exactly two parts with the first part being the same as other prompts of the same benchmark, only the second part is kept and to be embeded. The long first shared instruction part does not help the encoder distinquish questions. 
+    param:
+        dataset
+    return:
+        series with prompt questions
+    
+    """
+
+    #prompts to list of string(s)
+    parsed_prompts = dataframe["prompt"].apply(parse_prompt)
+
+    #prompts to joined strings
+    joined_prompts = parsed_prompts.map("\n".join)
+
+    #Get set of eval with 2 part prompts with recurring first parts
+    eval_name_multi = get_shared_instruction_benchmarks(dataframe, parsed_prompts)
+
+    #df of eval_names with 2 parts
+    new_list = dataframe["eval_name"].isin(eval_name_multi)
+
+
+    joined_prompts.loc[new_list] = parsed_prompts[new_list].map(lambda p: p[1])
+
+    return joined_prompts
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
