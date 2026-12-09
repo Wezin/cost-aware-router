@@ -4,3 +4,4 @@ jupyter
 huggingface_hub
 -e .
 sentence_transformers
+scikit-learn

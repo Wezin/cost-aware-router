@@ -8,6 +8,7 @@ dependencies = [
     "numpy",
     "huggingface_hub",
     "sentence_transformers",
+    "scikit-learn",
 ]
 
 [build-system]
