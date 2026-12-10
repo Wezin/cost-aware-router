@@ -59,7 +59,7 @@ def run_simulation(router, X, quality, cost, p=1.0, noise=0.0, seed=0):
 
         arms[t] = a #record decision
         qualities[t] = quality[i, a] # quality
-        cost[t] = cost[i,a] #what its cost
+        costs[t] = cost[i,a] #what its cost
 
         #Check if feedback given
         if rng.random() < p: 
@@ -74,13 +74,28 @@ def run_simulation(router, X, quality, cost, p=1.0, noise=0.0, seed=0):
     return {"arms": arms, "qualities": qualities, "costs": costs, "revealed":revealed, "order":order}
 
 
-def summerize(result):
+def summarize(result):
     """
-    return dictionary of results
+    Use dictionary keys from simulation results to get specfic desired values
+
+    Param:
+        run_simulation results 
     
     """
 
-    
+    num_of_steps = len(result["costs"])
+
+    mean_quality = float(result["qualities"].mean())
+
+    total_cost = float(result["costs"].sum())
+
+    feedback_rate = float(result["revealed"].mean())
+
+    cost_per_question = float(total_cost /  num_of_steps)
+
+    return {"mean_quality": mean_quality, "total_cost": total_cost, "feedback_rate": feedback_rate, "cost_per_question": cost_per_question}
+
+
 
 
 
