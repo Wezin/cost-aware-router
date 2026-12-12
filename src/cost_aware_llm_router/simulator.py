@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 
 
 def build_arrays(dataset, model_names):
@@ -74,29 +75,75 @@ def run_simulation(router, X, quality, cost, p=1.0, noise=0.0, seed=0):
     return {"arms": arms, "qualities": qualities, "costs": costs, "revealed":revealed, "order":order}
 
 
-def summarize(result):
+def summarize(result, target=None, block=500):
     """
-    Use dictionary keys from simulation results to get specfic desired values
+    From the router simulation, return a summarize dictionary of the results
 
     Param:
         run_simulation results 
     
     """
+    quality = result["qualities"]
+    
+    
+    output = {
+        "num_of_steps": len(result["costs"]),
+        "mean_quality": float(result["qualities"].mean()),
+        "total_cost":  float(result["costs"].sum()),
+        "feedback_rate": float(result["revealed"].mean()),
+        "cost_per_question":  float(result["costs"].mean()),
+        "late_quality": float(quality[-2000:].mean()), #post learning
+    }
 
-    num_of_steps = len(result["costs"])
+    #For experimenting
+    if target is not None:
+        n_blocks = len(quality) // block
+        block_means = quality[: n_blocks * block].reshape(n_blocks, block).mean(axis=1)
+        output["below_target"] = float((block_means < target).mean()) #all blocks
+        output["below_target_late"] = float((block_means[4:] < target).mean()) #after the first 2k
 
-    mean_quality = float(result["qualities"].mean())
-
-    total_cost = float(result["costs"].sum())
-
-    feedback_rate = float(result["revealed"].mean())
-
-    cost_per_question = float(total_cost /  num_of_steps)
-
-    return {"mean_quality": mean_quality, "total_cost": total_cost, "feedback_rate": feedback_rate, "cost_per_question": cost_per_question}
+    return output
 
 
+def oracle_choices(quality, cost):
+    """
+    Looks at the answers directly to find the best suited arm. 
+    This acts as a point of reference so we can compare the models we use later with this in order to know how good or bad our model is
+    
+    """
+    #Get best scores each question
+    best_score = quality.max(axis=1, keepdims=True)
 
+    #Get true/false grid, indicating 
+    best = (quality == best_score)
+
+    #exclude models that did not reach the best score
+    best_costs = np.where(best, cost, np.inf)
+
+    #cheapest remaining model for each row
+    arms = best_costs.argmin(axis=1)
+
+    return arms
+
+
+
+
+def run_seeds(make_router, X, Q, C, seeds=(0, 1, 2), p=1.0, noise=0.0, target=None):
+    """ 
+    Run same settings with multiple seeds
+
+    returrn mean and STF of each metric
+
+    """
+    rows = []
+    for seed in seeds: 
+        router = make_router(seed) #new router per seend
+        result = run_simulation(router, X, Q, C, p=p, noise=noise, seed=seed)
+        rows.append(summarize(result, target=target))
+    dataframe = pd.DataFame(rows)
+    out = dataframe.mean().to_dict()
+    out.update({f"{k}_std": v for k, v in dataframe.std().to_dict().items()})
+    return out
 
 
 
