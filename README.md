@@ -34,13 +34,13 @@ Full details in project report
 - notebooks/03_experiments.ipynb
   - All experiments and figures in the report
  
-Project Structure:
-data/ | download data and embeddings (not apart of commit)
-figures/ | store figures used in the report
-notebooks/ | the three notebooks listed above
-scripts/ | download_data.py, compute_embedding.py
-src/cost_aware_llm_router/
-  data.py | loading, prompt parsing, embedding text
-  features.py | setup/stream split and PCA
-  simulator.py | replay simulator, summaries, oracle
-  routers.py | baselines, Thompson sampling, CTS
+**Project Structure:**
+- data/ | download data and embeddings (not apart of commit)
+- figures/ | store figures used in the report
+- notebooks/ | the three notebooks listed above
+- scripts/ | download_data.py, compute_embedding.py
+- src/cost_aware_llm_router/
+  - data.py | loading, prompt parsing, embedding text
+  - features.py | setup/stream split and PCA
+  - simulator.py | replay simulator, summaries, oracle
+  - routers.py | baselines, Thompson sampling, CTS
