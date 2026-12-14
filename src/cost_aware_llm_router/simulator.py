@@ -77,10 +77,12 @@ def run_simulation(router, X, quality, cost, p=1.0, noise=0.0, seed=0):
 
 def summarize(result, target=None, block=500):
     """
-    From the router simulation, return a summarize dictionary of the results
+    Takes raw run_simulator output and returns a summarize dictionary of the results
 
     Param:
-        run_simulation results 
+        results: run_simulation results (dictionary)
+        target: the quality target. Given only to target based routers
+        block: NUmber of questions per block for the target matrics
     
     """
     quality = result["qualities"]
@@ -88,19 +90,22 @@ def summarize(result, target=None, block=500):
     
     output = {
         "num_of_steps": len(result["costs"]),
-        "mean_quality": float(result["qualities"].mean()),
+        "mean_quality": float(quality.mean()),
         "total_cost":  float(result["costs"].sum()),
         "feedback_rate": float(result["revealed"].mean()),
         "cost_per_question":  float(result["costs"].mean()),
-        "late_quality": float(quality[-2000:].mean()), #post learning
+        "late_quality": float(quality[-2000:].mean()), #last 2k questions
     }
 
-    #For experimenting
+    #If router was target based
     if target is not None:
-        n_blocks = len(quality) // block
-        block_means = quality[: n_blocks * block].reshape(n_blocks, block).mean(axis=1)
-        output["below_target"] = float((block_means < target).mean()) #all blocks
-        output["below_target_late"] = float((block_means[4:] < target).mean()) #after the first 2k
+        n_blocks = len(quality) // block #only whole blocks, drop the leftover at end
+        block_means = quality[: n_blocks * block].reshape(n_blocks, block).mean(axis=1) 
+        output["below_target"] = float((block_means < target).mean()) #fraction of blocks below target over the whole run
+        output["below_target_late"] = float((block_means[4:] < target).mean()) #same but skip first 4 blocks
+
+        output["mean_shortfall"] = float(np.maximum(0, target - block_means).mean()) #average amount a block fall short of the target
+        output["below_target_tol"] = float((block_means < target - 0.02).mean()) #Fraction of blocks more then 0.02 below target
 
     return output
 
@@ -140,7 +145,7 @@ def run_seeds(make_router, X, Q, C, seeds=(0, 1, 2), p=1.0, noise=0.0, target=No
         router = make_router(seed) #new router per seend
         result = run_simulation(router, X, Q, C, p=p, noise=noise, seed=seed)
         rows.append(summarize(result, target=target))
-    dataframe = pd.DataFame(rows)
+    dataframe = pd.DataFrame(rows)
     out = dataframe.mean().to_dict()
     out.update({f"{k}_std": v for k, v in dataframe.std().to_dict().items()})
     return out

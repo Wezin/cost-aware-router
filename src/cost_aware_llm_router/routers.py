@@ -51,6 +51,10 @@ class RandomRouter(Router):
 class LinearBelief:
     """
     What the router believes about one model's skill (Bayesian linear regression)
+
+
+    For experiments:
+        Cache A^-1, theta and a Cholesky factor and recompute only after an update
     
     """
 
@@ -62,6 +66,11 @@ class LinearBelief:
         #b starts at 0
         self.b = np.zeros(dim)
 
+        #cahced values for recomputing
+        self._stale = True
+
+
+
     def update(self, x, reward):
 
         #count direction quiestion covers
@@ -70,14 +79,29 @@ class LinearBelief:
         #update b with reward X x
         self.b += reward * x
 
+        #when a and b change, chache is out of date
+        self._stale = True
+
+    def _refresh(self):
+        if self._stale:
+            self.A_inv = np.linalg.inv(self.A)
+            self.theta_hat = self.A_inv @ self.b #just solve(A, b)
+            self.chol = np.linalg.cholesky(self.A_inv) #squre of of A^-1
+            self._stale = False
+
     def mean(self):
+        self._refresh()
         #Calcualte Theta aka best guess of model skill
-        return np.linalg.solve(self.A, self.b)
+        return self.theta_hat
 
     def sample(self, rng, scale):
+        self._refresh()
+        z = rng.standard_normal(len(self.b)) #random numbers
+        return self.theta_hat + scale * self.chol @ z #shaped into the belief cloud
+        
         #Random estimated skill profile 
-        cov = scale**2 * np.linalg.inv(self.A)
-        return rng.multivariate_normal(self.mean(), cov)
+        # cov = scale**2 * np.linalg.inv(self.A)
+        # return rng.multivariate_normal(self.mean(), cov)
 
 class BanditRouter(Router):
     """
